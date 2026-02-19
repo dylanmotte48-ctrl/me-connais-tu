@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Me connais-tu ?</title>
+<style>
+body { font-family: Arial; background: #111; color: white; text-align:center; }
+button { padding:10px; margin:5px; cursor:pointer; }
+input { padding:8px; margin:5px; }
+.hidden { display:none; }
+</style>
+</head>
+<body>
+
+<h1>Me connais-tu ?</h1>
+
+<div id="start">
+    <input type="text" id="name" placeholder="Ton prénom">
+    <input type="email" id="email" placeholder="Ton email">
+    <br>
+    <button onclick="startQuiz()">Commencer</button>
+    <p id="error" style="color:red;"></p>
+</div>
+
+<div id="quiz" class="hidden">
+    <p id="question"></p>
+    <div id="answers"></div>
+    <p>Vies : <span id="lives">3</span></p>
+</div>
+
+<div id="result" class="hidden">
+    <h2>Résultat</h2>
+    <p id="scoreText"></p>
+    <button onclick="location.reload()">Retour</button>
+</div>
+
+<div id="adminLogin" class="hidden">
+    <h2>Admin</h2>
+    <input type="text" id="adminUser" placeholder="Identifiant">
+    <input type="text" id="adminEmail" placeholder="Email">
+    <button onclick="adminAccess()">Connexion</button>
+</div>
+
+<div id="adminPanel" class="hidden">
+    <h2>Réponses des joueurs</h2>
+    <div id="adminData"></div>
+</div>
+
+<script>
+const questions = [
+{q:"Quel est mon surnom ?", a:["Dydy","Dyl","Dydou","D"], correct:0},
+{q:"Mon plat préféré ?", a:["Burger","Sushi","Pizza","Tacos"], correct:1},
+{q:"Mon animal préféré ?", a:["Chien","Chat","Loup","Tigre"], correct:1},
+{q:"Ma saison préférée ?", a:["Hiver","Printemps","Été","Automne"], correct:2},
+{q:"Mon sport préféré ?", a:["Foot","Basket","Badminton","Natation"], correct:2}
+];
+
+let current=0;
+let score=0;
+let lives=3;
+let startTime;
+
+function startQuiz(){
+    let name=document.getElementById("name").value.trim();
+    let email=document.getElementById("email").value.trim();
+    let error=document.getElementById("error");
+
+    if(!email.includes(name)){
+        error.innerText="L'email doit contenir ton prénom.";
+        return;
+    }
+
+    let players=JSON.parse(localStorage.getItem("players")||"[]");
+
+    if(players.find(p=>p.email===email || p.name===name)){
+        error.innerText="Tu as déjà participé.";
+        return;
+    }
+
+    startTime=Date.now();
+    document.getElementById("start").classList.add("hidden");
+    document.getElementById("quiz").classList.remove("hidden");
+    showQuestion();
+}
+
+function showQuestion(){
+    if(current>=questions.length || lives<=0){
+        endQuiz();
+        return;
+    }
+    document.getElementById("question").innerText=questions[current].q;
+    let answersDiv=document.getElementById("answers");
+    answersDiv.innerHTML="";
+    questions[current].a.forEach((ans,i)=>{
+        let btn=document.createElement("button");
+        btn.innerText=ans;
+        btn.onclick=()=>checkAnswer(i);
+        answersDiv.appendChild(btn);
+    });
+    document.getElementById("lives").innerText=lives;
+}
+
+function checkAnswer(i){
+    if(i===questions[current].correct){
+        score++;
+    } else {
+        lives--;
+    }
+    current++;
+    showQuestion();
+}
+
+function endQuiz(){
+    let time=Math.floor((Date.now()-startTime)/1000);
+    let name=document.getElementById("name").value.trim();
+    let email=document.getElementById("email").value.trim();
+
+    let players=JSON.parse(localStorage.getItem("players")||"[]");
+    players.push({name,email,score,time});
+    localStorage.setItem("players",JSON.stringify(players));
+
+    document.getElementById("quiz").classList.add("hidden");
+    document.getElementById("result").classList.remove("hidden");
+    document.getElementById("scoreText").innerText=
+        "Score : "+score+" | Temps : "+time+"s";
+}
+
+function adminAccess(){
+    let user=document.getElementById("adminUser").value;
+    let email=document.getElementById("adminEmail").value;
+
+    if(user==="Dylan1310" && email==="131088"){
+        document.getElementById("adminLogin").classList.add("hidden");
+        document.getElementById("adminPanel").classList.remove("hidden");
+
+        let players=JSON.parse(localStorage.getItem("players")||"[]");
+        players.sort((a,b)=>b.score-a.score || a.time-b.time);
+
+        let html="<ol>";
+        players.forEach(p=>{
+            html+="<li>"+p.name+" - "+p.score+" pts - "+p.time+"s</li>";
+        });
+        html+="</ol>";
+        document.getElementById("adminData").innerHTML=html;
+    }
+}
+</script>
+
+</body>
+</html>
